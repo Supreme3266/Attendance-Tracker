@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Attendance Tracker</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1ee;--card:#fff;--tx:#1c2a2e;--mu:#61706f;--ac:#0f766e;--ac2:#d9efec;--bad:#b4232c;--bad2:#f8dcde;--bd:#d5dcd8;--sel:#1c2a2e;--seltx:#fff;--lv:#b7700a;--sk:#3b6fd4;--ho:#8a9794}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--lv:#e0a23a;--sk:#7ea3f0;--ho:#6f7f7d;--bg:#121a1b;--card:#1a2426;--tx:#e6eeec;--mu:#93a3a1;--ac:#3fb8ab;--ac2:#173a37;--bad:#f0777f;--bad2:#3d1c20;--bd:#2b3839;--sel:#e6eeec;--seltx:#121a1b}}
+:root[data-theme="dark"]{--lv:#e0a23a;--sk:#7ea3f0;--ho:#6f7f7d;--bg:#121a1b;--card:#1a2426;--tx:#e6eeec;--mu:#93a3a1;--ac:#3fb8ab;--ac2:#173a37;--bad:#f0777f;--bad2:#3d1c20;--bd:#2b3839;--sel:#e6eeec;--seltx:#121a1b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 2px;letter-spacing:-.02em}
+.sub{color:var(--mu);margin:0 0 16px}
+.num{font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pct{font-size:34px;font-weight:700;letter-spacing:-.03em}
+.bar{position:relative;height:8px;background:var(--bd);border-radius:4px;margin:10px 0 8px}
+.fill{height:100%;border-radius:4px;background:var(--ac)}
+.fill.low{background:var(--bad)}
+.tick{position:absolute;top:-4px;width:2px;height:16px;background:var(--tx)}
+.msg{font-size:14px;color:var(--mu)}
+.msg b{color:var(--tx)}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--mu);padding:6px 8px;font-weight:500;font-size:14px}
+button.line{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+button.bad{background:var(--bad)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.empty{text-align:center;padding:28px 12px;color:var(--mu)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));gap:8px}
+nav button{flex:1;background:transparent;color:var(--mu)}
+nav button.on{background:var(--ac2);color:var(--ac)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.chip{flex:none;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;font-size:12px;color:var(--mu);padding:4px 0}
+.d{aspect-ratio:1;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0;font-weight:500;position:relative;font-variant-numeric:tabular-nums}
+.d.P{--c:var(--ac)}.d.A{--c:var(--bad)}.d.H{--c:var(--ho)}.d.S{--c:var(--sk)}.d.L{--c:var(--lv)}.d.P,.d.A,.d.H,.d.S,.d.L{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card))}.dot{width:12px;height:12px;border-radius:3px;flex:none}
+
+.d.today{box-shadow:inset 0 -3px 0 var(--tx)}
+.d.sel{background:var(--sel);color:var(--seltx);border-color:var(--sel)}
+.d i{position:absolute;top:4px;right:5px;font-size:10px;font-style:normal;font-weight:700}
+.d i{color:var(--c,var(--tx))}.d.sel i{color:var(--seltx)}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.legend{font-size:13px;color:var(--mu);margin-top:10px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+label{display:block;font-size:14px;color:var(--mu);margin:10px 0 4px}
+input{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .3s}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav>
+  <button id="t-home" data-go="home">Subjects</button>
+  <button id="t-mark" data-go="mark">Mark dates</button>
+  <button id="t-graph" data-go="graph">Graph</button>
+</nav>
+<script>
+const K='attendance_v1';
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.subjects)S={subjects:[],rec:{}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let allSubj=false,gcur='all',view='home',cur=null,sel=new Set(),ym=new Date();ym.setDate(1);
+const app=document.getElementById('app');
+
+function cnt(id){const r=S.rec[id]||{},c={P:0,A:0,H:0,S:0,L:0};for(const k in r)c[r[k]]++;return c}
+const den=c=>c.P+c.A+c.L+(S.sick!==false?c.S:0);
+function stats(id){const c=cnt(id);return{p:c.P,t:den(c)}}
+function advice(p,t,g){
+  if(!t)return'No classes marked yet';
+  if(p*100/t>=g){const b=Math.floor(p*100/g-t+1e-9);return b>0?'You can miss <b>'+b+'</b> more and stay at '+g+'%':'Right on target. Don\u2019t miss the next one.'}
+  const n=Math.ceil((g*t-100*p)/(100-g)-1e-9);
+  return'Attend <b>'+n+'</b> day'+(n>1?'s':'')+' in a row to reach '+g+'%';
+}
+
+function home(){
+  let P=0,T=0;S.subjects.forEach(s=>{const x=stats(s.id);P+=x.p;T+=x.t});
+  let h='<h1>Attendance</h1><p class="sub num">'+(T?'Overall '+(P*100/T).toFixed(1)+'% \u00b7 '+P+' of '+T+' classes':'Add your subjects to get started')+'</p>';
+  if(!S.subjects.length)h+='<div class="card empty">No subjects yet. Add the first one below.</div>';
+  S.subjects.forEach(s=>{
+    const {p,t}=stats(s.id),pc=t?p*100/t:0;
+    h+='<div class="card"><div class="row"><div><strong>'+esc(s.name)+'</strong><div class="msg num">'+p+' of '+t+' classes \u00b7 target '+s.goal+'%</div></div><div class="pct num">'+(t?Math.round(pc):'\u2013')+(t?'%':'')+'</div></div>'
+    +'<div class="bar"><div class="fill'+(t&&pc<s.goal?' low':'')+'" style="width:'+pc+'%"></div><div class="tick" style="left:'+s.goal+'%"></div></div>'
+    +'<div class="row"><div class="msg">'+advice(p,t,s.goal)+'</div><div><button class="ghost" data-edit="'+s.id+'">Edit</button></div></div></div>';
+  });
+  h+='<button style="width:100%" data-add>Add subject</button><label style="display:flex;gap:8px;align-items:center;margin-top:16px;color:var(--tx);font-size:15px"><input type="checkbox" style="width:auto" data-sick'+(S.sick!==false?' checked':'')+'> Count sick leave against my attendance</label>';
+  return h;
+}
+
+function mark(){
+  if(!S.subjects.length)return'<h1>Mark dates</h1><div class="card empty">Add a subject first, then come back to mark dates.<br><br><button data-go="home">Go to subjects</button></div>';
+  if(!S.subjects.find(s=>s.id===cur))cur=S.subjects[0].id;
+  const r=S.rec[cur]||{},y=ym.getFullYear(),m=ym.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),today=iso(new Date());
+  let h='<h1>Mark dates</h1><p class="sub">Tap several dates, then choose Present or Absent.</p><div class="chips">'
+  +S.subjects.map(s=>'<button class="chip'+(s.id===cur?' on':'')+'" data-subj="'+s.id+'">'+esc(s.name)+'</button>').join('')+'</div>'
+  +'<div class="card"><div class="row" style="margin-bottom:8px"><button class="line" data-mo="-1" aria-label="Previous month">\u2039</button><strong>'+ym.toLocaleString('en',{month:'long',year:'numeric'})+'</strong><button class="line" data-mo="1" aria-label="Next month">\u203a</button></div><div class="cal">'
+  +['M','T','W','T','F','S','S'].map(d=>'<div class="dow">'+d+'</div>').join('')+'<div></div>'.repeat(first);
+  for(let d=1;d<=dim;d++){
+    const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),st=r[k]||'';
+    h+='<button class="d '+st+(sel.has(k)?' sel':'')+(k===today?' today':'')+'" data-date="'+k+'" aria-pressed="'+sel.has(k)+'">'+d+(st?'<i>'+st+'</i>':'')+'</button>';
+  }
+  h+='</div><div class="legend">P present, A absent, H holiday, S sick leave, L leave. Underline marks today.</div>'
+  +'<div class="acts"><button data-set="P"'+(sel.size?'':' disabled style="opacity:.4"')+'>Present</button><button class="bad" data-set="A"'+(sel.size?'':' disabled style="opacity:.4"')+'>Absent</button>'+['H:Holiday','S:Sick leave','L:Leave'].map(x=>'<button class="line" data-set="'+x[0]+'"'+(sel.size?'':' disabled style="opacity:.4"')+'>'+x.slice(2)+'</button>').join('')+'<button class="line" data-set="C"'+(sel.size?'':' disabled style="opacity:.4"')+'>Clear</button></div>'
+  +'<label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--tx);font-size:15px"><input type="checkbox" style="width:auto" data-all'+(allSubj?' checked':'')+'> Apply to all subjects</label><div class="row" style="margin-top:8px"><span class="msg num">'+sel.size+' date'+(sel.size===1?'':'s')+' selected</span><button class="ghost" data-desel>Deselect all</button></div></div>';
+  return h;
+}
+
+function graph(){
+  if(!S.subjects.length)return'<h1>Graph</h1><div class="card empty">Add a subject to see your attendance graph.</div>';
+  if(gcur!=='all'&&!S.subjects.find(s=>s.id===gcur))gcur='all';
+  const ids=gcur==='all'?S.subjects.map(s=>s.id):[gcur],c={P:0,A:0,H:0,S:0,L:0};
+  ids.forEach(i=>{const x=cnt(i);for(const k in c)c[k]+=x[k]});
+  const tot=c.P+c.A+c.H+c.S+c.L,d=den(c);
+  const seg=[['P','Present','var(--ac)'],['L','Leave','var(--lv)'],['S','Sick leave','var(--sk)'],['A','Absent','var(--bad)'],['H','Holiday','var(--ho)']];
+  const arc=(col,l,o)=>'<path d="M20 100A80 80 0 0 1 180 100" pathLength="100" fill="none" stroke="'+col+'" stroke-width="24" stroke-dasharray="'+l+' '+(100-l)+'" stroke-dashoffset="'+(-o)+'"/>';
+  let off=0,svg=arc('var(--bd)',100,0);
+  seg.forEach(s=>{const l=tot?c[s[0]]*100/tot:0;if(l>0){svg+=arc(s[2],l,off);off+=l}});
+  let h='<h1>Graph</h1><p class="sub">Share of all marked days</p><div class="chips"><button class="chip'+(gcur==='all'?' on':'')+'" data-gs="all">All subjects</button>'
+  +S.subjects.map(s=>'<button class="chip'+(gcur===s.id?' on':'')+'" data-gs="'+s.id+'">'+esc(s.name)+'</button>').join('')+'</div>'
+  +'<div class="card"><svg viewBox="0 0 200 112" style="width:100%;display:block" role="img" aria-label="Attendance arc">'+svg
+  +'<text x="100" y="90" text-anchor="middle" font-size="30" font-weight="700" fill="var(--tx)">'+(d?Math.round(c.P*100/d)+'%':'\u2013')+'</text>'
+  +'<text x="100" y="106" text-anchor="middle" font-size="9" fill="var(--mu)">attendance</text></svg>';
+  seg.forEach(s=>{h+='<div class="row num" style="padding:6px 0;border-top:1px solid var(--bd)"><span style="display:flex;gap:8px;align-items:center"><i class="dot" style="background:'+s[2]+'"></i>'+s[1]+'</span><span>'+c[s[0]]+' day'+(c[s[0]]===1?'':'s')+' \u00b7 '+(tot?(c[s[0]]*100/tot).toFixed(1):'0.0')+'%</span></div>'});
+  h+='<p class="legend">Holidays are left out of your attendance %.'+(S.sick!==false?' Sick leave counts against it.':' Sick leave is left out of it.')+'</p></div>'
+  +'<div class="card"><strong>To reach your minimum</strong>';
+  ids.forEach(i=>{const s=S.subjects.find(x=>x.id===i),x=cnt(i);h+='<div class="msg" style="margin-top:8px">'+(ids.length>1?'<strong style="color:var(--tx)">'+esc(s.name)+'</strong> ('+s.goal+'%): ':'')+advice(x.P,den(x),s.goal)+'</div>'});
+  return h+'</div>';
+}
+
+function render(){
+  app.innerHTML=view==='home'?home():view==='mark'?mark():graph();
+  document.getElementById('t-graph').className=view==='graph'?'on':'';
+  document.getElementById('t-home').className=view==='home'?'on':'';
+  document.getElementById('t-mark').className=view==='mark'?'on':'';
+}
+
+function sheet(id){
+  const s=S.subjects.find(x=>x.id===id)||{name:'',goal:75};
+  const el=document.createElement('div');el.className='shade';
+  el.innerHTML='<div class="sheet" role="dialog" aria-label="Subject"><strong>'+(id?'Edit subject':'New subject')+'</strong>'
+  +'<label for="sn">Subject name</label><input id="sn" maxlength="40" placeholder="e.g. DBMS" value="'+esc(s.name)+'">'
+  +'<label for="sg">Minimum attendance (%)</label><input id="sg" type="number" inputmode="numeric" min="1" max="99" value="'+s.goal+'">'
+  +'<div class="row" style="margin-top:16px;gap:8px"><button class="line" data-x>Cancel</button>'+(id?'<button class="bad" data-del>Delete</button>':'')+'<button data-ok style="flex:1">Save subject</button></div></div>';
+  document.body.appendChild(el);
+  el.querySelector('#sn').focus();
+  el.onclick=e=>{
+    const t=e.target;
+    if(t===el||t.hasAttribute('data-x'))return el.remove();
+    if(t.hasAttribute('data-del')){if(confirm('Delete '+s.name+' and all its attendance?')){S.subjects=S.subjects.filter(x=>x.id!==id);delete S.rec[id];save();el.remove();render()}return}
+    if(t.hasAttribute('data-ok')){
+      const n=el.querySelector('#sn').value.trim();let g=parseInt(el.querySelector('#sg').value,10);
+      if(!n){el.querySelector('#sn').focus();return}
+      g=Math.min(99,Math.max(1,isNaN(g)?75:g));
+      if(id){s.name=n;s.goal=g}else{const ns={id:'s'+Date.now(),name:n,goal:g};S.subjects.push(ns);cur=cur||ns.id}
+      save();el.remove();render();
+    }
+  };
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||t.closest('.shade'))return;
+  const D=t.dataset;
+  if('go' in D){view=D.go;render()}
+  else if('add' in D)sheet(null);
+  else if('edit' in D)sheet(D.edit);
+  else if('subj' in D){cur=D.subj;sel.clear();render()}
+  else if('gs' in D){gcur=D.gs;render()}
+  else if('mo' in D){ym.setMonth(ym.getMonth()+Number(D.mo));render()}
+  else if('date' in D){sel.has(D.date)?sel.delete(D.date):sel.add(D.date);render()}
+  else if('desel' in D){sel.clear();render()}
+  else if('set' in D&&sel.size){
+    const ids=allSubj?S.subjects.map(s=>s.id):[cur];ids.forEach(i=>S.rec[i]=S.rec[i]||{});
+    ids.forEach(i=>sel.forEach(k=>{D.set==='C'?delete S.rec[i][k]:S.rec[i][k]=D.set}));
+    sel.clear();save();render();
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.hasAttribute('data-all'))allSubj=t.checked;
+  else if(t.hasAttribute('data-sick')){S.sick=t.checked;save();render()}
+});
+render();
+</script>
+</body>
+</html>
