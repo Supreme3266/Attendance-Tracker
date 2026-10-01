@@ -18,6 +18,9 @@ Data is saved in your browser, so clearing site data would erase it. To protect 
 1. **GitHub sync (automatic):** in the app, tap *Backup & sync* and paste a GitHub token. Create one at GitHub > Settings > Developer settings > Personal access tokens > Tokens (classic), tick **only** `gist`, and set a long expiry. The app keeps your data in a private gist and saves to it after every change. On a new phone or after clearing data, paste the token again to get everything back.
 2. **Manual backup:** *Backup & sync* also lets you download or copy a backup file and restore it later.
 
+## Install it as an app (Android)
+Open your hosted link in Chrome. Tap the **Install app** button on the Subjects tab, or Chrome's menu (three dots) > **Install app** / **Add to Home screen**. It then opens full-screen from your home screen and works offline. It needs these files in the same folder: `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`.
+
 ## Run it
 Open `index.html` in a browser. No build step, no dependencies.
 
