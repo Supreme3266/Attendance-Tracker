@@ -55,7 +55,7 @@ nav button.on{background:var(--ac2);color:var(--ac)}
 .shade{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .sheet{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 label{display:block;font-size:14px;color:var(--mu);margin:10px 0 4px}
-input{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+input,select{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
 @media(prefers-reduced-motion:no-preference){.fill{transition:width .3s}}
 </style>
 </head>
@@ -92,7 +92,7 @@ function advice(p,t,g){
 
 function home(){
   let P=0,T=0;S.subjects.forEach(s=>{const x=stats(s.id);P+=x.p;T+=x.t});
-  let h='<h1>Attendance</h1><p class="sub num">'+(T?'Overall '+(P*100/T).toFixed(1)+'% \u00b7 '+P+' of '+T+' classes':'Add your subjects to get started')+'</p>';
+  let h='<h1>Attendance</h1><div class="row" style="margin:2px 0 8px"><strong>'+esc(S.sem||'First semester')+'</strong><span><button class="ghost" data-rename>Rename</button> <button class="line" data-endsem>End semester</button></span></div><p class="sub num">'+(T?'Overall '+(P*100/T).toFixed(1)+'% \u00b7 '+P+' of '+T+' classes':'Add your subjects to get started')+'</p>';
   if(!S.subjects.length)h+='<div class="card empty">No subjects yet. Add the first one below.</div>';
   S.subjects.forEach(s=>{
     const {p,t}=stats(s.id),pc=t?p*100/t:0;
@@ -100,7 +100,7 @@ function home(){
     +'<div class="bar"><div class="fill'+(t&&pc<s.goal?' low':'')+'" style="width:'+pc+'%"></div><div class="tick" style="left:'+s.goal+'%"></div></div>'
     +'<div class="row"><div class="msg">'+advice(p,t,s.goal)+'</div><div><button class="ghost" data-edit="'+s.id+'">Edit</button></div></div></div>';
   });
-  h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
+  h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+(S.past&&S.past.length?'<button class="line" style="width:100%;margin-top:10px" data-past>Past semesters ('+S.past.length+')</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
   return h;
 }
 
@@ -207,6 +207,66 @@ function dataSheet(){
   };
 }
 
+const ORD=['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth'].map(x=>x+' semester');
+function picker(id,val){
+  const c=!ORD.includes(val);
+  return '<select id="'+id+'" data-pick>'+ORD.map(o=>'<option'+(o===val?' selected':'')+'>'+o+'</option>').join('')+'<option value="__c"'+(c?' selected':'')+'>Custom name\u2026</option></select><input id="'+id+'c" maxlength="30" placeholder="Semester name" style="margin-top:8px;'+(c?'':'display:none')+'" value="'+(c?esc(val):'')+'">';
+}
+const pickVal=(el,id)=>{const v=el.querySelector('#'+id).value;return v==='__c'?el.querySelector('#'+id+'c').value.trim():v};
+function shade(html){
+  const el=document.createElement('div');el.className='shade';
+  el.innerHTML='<div class="sheet" style="max-height:90vh;overflow:auto">'+html+'</div>';
+  document.body.appendChild(el);
+  el.addEventListener('change',e=>{if(e.target.hasAttribute('data-pick'))el.querySelector('#'+e.target.id+'c').style.display=e.target.value==='__c'?'':'none'});
+  return el;
+}
+function renameSheet(){
+  const el=shade('<strong>Rename semester</strong><label>Semester name</label>'+picker('rn',S.sem||ORD[0])+'<div class="row" style="margin-top:16px;gap:8px"><button class="line" data-x>Cancel</button><button data-ok style="flex:1">Save</button></div>');
+  el.onclick=e=>{
+    const t=e.target;
+    if(t===el||t.hasAttribute('data-x'))return el.remove();
+    if(t.hasAttribute('data-ok')){const n=pickVal(el,'rn');if(!n){el.querySelector('#rnc').focus();return}S.sem=n;save();el.remove();render()}
+  };
+}
+function endSheet(){
+  const i=ORD.indexOf(S.sem||ORD[0]);
+  const el=shade('<strong>End '+esc(S.sem||ORD[0])+'</strong><p class="msg">It is saved under Past semesters with its attendance.</p>'
+   +'<label>Add holidays before closing (optional)</label><div class="row" style="gap:8px"><input id="hf" type="date" aria-label="Holidays from"><input id="ht" type="date" aria-label="Holidays to"></div><p class="msg" style="margin:4px 0 0">Every empty date in this range is marked Holiday for all subjects.</p>'
+   +'<label>Start next semester</label>'+picker('ns',i+1<ORD.length?ORD[i+1]:'')
+   +'<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" id="keep" style="width:auto" checked> Keep the same subjects (attendance starts at zero)</label>'
+   +'<p class="msg" id="em" style="color:var(--bad)"></p>'
+   +'<div class="row" style="margin-top:8px;gap:8px"><button class="line" data-x>Cancel</button><button data-ok style="flex:1">End &amp; start next</button></div>');
+  el.onclick=e=>{
+    const t=e.target,em=el.querySelector('#em');
+    if(t===el||t.hasAttribute('data-x'))return el.remove();
+    if(!t.hasAttribute('data-ok'))return;
+    const f=el.querySelector('#hf').value,u=el.querySelector('#ht').value,name=pickVal(el,'ns');
+    if(!name){em.textContent='Enter a name for the next semester.';return}
+    if((f||u)&&(!f||!u||f>u)){em.textContent='Pick a valid holiday range (from and to), or leave both empty.';return}
+    if(f){const d=new Date(f+'T00:00:00'),end=new Date(u+'T00:00:00');for(let n=0;d<=end&&n<400;n++,d.setDate(d.getDate()+1)){const k=iso(d);S.subjects.forEach(s=>{S.rec[s.id]=S.rec[s.id]||{};if(!S.rec[s.id][k])S.rec[s.id][k]='H'})}}
+    if(S.subjects.length)(S.past=S.past||[]).unshift({name:S.sem||ORD[0],subjects:S.subjects,rec:S.rec,ended:Date.now()});
+    const keep=el.querySelector('#keep').checked;
+    S.subjects=keep?S.subjects.map((s,n)=>({id:'s'+Date.now()+n,name:s.name,goal:s.goal})):[];
+    S.rec={};S.sem=name;cur=null;sel.clear();gcur='all';save();el.remove();view='home';render();
+  };
+}
+function pastSheet(){
+  const cr=r=>{const c={P:0,A:0,H:0,S:0,L:0};for(const k in r)c[r[k]]++;return c};
+  let h='<strong>Past semesters</strong>';
+  S.past.forEach((p,n)=>{
+    let P=0,T=0,rows='';
+    p.subjects.forEach(s=>{const c=cr(p.rec[s.id]||{}),d=den(c);P+=c.P;T+=d;rows+='<div class="row num msg" style="padding:4px 0"><span>'+esc(s.name)+'</span><span>'+c.P+'/'+d+' \u00b7 '+(d?Math.round(c.P*100/d)+'%':'\u2013')+'</span></div>'});
+    h+='<div class="card" style="margin-top:12px"><div class="row"><div><strong>'+esc(p.name)+'</strong><div class="msg">Ended '+new Date(p.ended).toLocaleDateString()+'</div></div><div class="pct num" style="font-size:26px">'+(T?Math.round(P*100/T)+'%':'\u2013')+'</div></div>'+rows+'<button class="ghost" data-pdel="'+n+'">Delete</button></div>';
+  });
+  h+='<div class="row" style="margin-top:12px"><button class="line" data-x style="flex:1">Close</button></div>';
+  const el=shade(h);
+  el.onclick=e=>{
+    const t=e.target;
+    if(t===el||t.hasAttribute('data-x'))return el.remove();
+    if(t.hasAttribute('data-pdel')&&confirm('Delete this semester and its attendance?')){S.past.splice(+t.getAttribute('data-pdel'),1);save();el.remove();render();if(S.past.length)pastSheet()}
+  };
+}
+
 function render(){
   app.innerHTML=view==='home'?home():view==='mark'?mark():graph();
   document.getElementById('t-graph').className=view==='graph'?'on':'';
@@ -247,6 +307,9 @@ document.addEventListener('click',e=>{
   else if('gs' in D){gcur=D.gs;render()}
   else if('data' in D)dataSheet();
   else if('inst' in D&&ip){ip.prompt();ip=null;render()}
+  else if('rename' in D)renameSheet();
+  else if('endsem' in D)endSheet();
+  else if('past' in D)pastSheet();
   else if('mo' in D){ym.setMonth(ym.getMonth()+Number(D.mo));render()}
   else if('date' in D){sel.has(D.date)?sel.delete(D.date):sel.add(D.date);render()}
   else if('desel' in D){sel.clear();render()}
