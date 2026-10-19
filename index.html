@@ -229,34 +229,78 @@ function renameSheet(){
   };
 }
 function endSheet(){
-  const i=ORD.indexOf(S.sem||ORD[0]);
-  const el=shade('<strong>End '+esc(S.sem||ORD[0])+'</strong><p class="msg">It is saved under Past semesters with its attendance.</p>'
-   +'<label>Add holidays before closing (optional)</label><div class="row" style="gap:8px"><input id="hf" type="date" aria-label="Holidays from"><input id="ht" type="date" aria-label="Holidays to"></div><p class="msg" style="margin:4px 0 0">Every empty date in this range is marked Holiday for all subjects.</p>'
-   +'<label>Start next semester</label>'+picker('ns',i+1<ORD.length?ORD[i+1]:'')
-   +'<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" id="keep" style="width:auto" checked> Keep the same subjects (attendance starts at zero)</label>'
-   +'<p class="msg" id="em" style="color:var(--bad)"></p>'
-   +'<div class="row" style="margin-top:8px;gap:8px"><button class="line" data-x>Cancel</button><button data-ok style="flex:1">End &amp; start next</button></div>');
-  el.onclick=e=>{
-    const t=e.target,em=el.querySelector('#em');
-    if(t===el||t.hasAttribute('data-x'))return el.remove();
-    if(!t.hasAttribute('data-ok'))return;
-    const f=el.querySelector('#hf').value,u=el.querySelector('#ht').value,name=pickVal(el,'ns');
-    if(!name){em.textContent='Enter a name for the next semester.';return}
-    if((f||u)&&(!f||!u||f>u)){em.textContent='Pick a valid holiday range (from and to), or leave both empty.';return}
-    if(f){const d=new Date(f+'T00:00:00'),end=new Date(u+'T00:00:00');for(let n=0;d<=end&&n<400;n++,d.setDate(d.getDate()+1)){const k=iso(d);S.subjects.forEach(s=>{S.rec[s.id]=S.rec[s.id]||{};if(!S.rec[s.id][k])S.rec[s.id][k]='H'})}}
-    if(S.subjects.length)(S.past=S.past||[]).unshift({name:S.sem||ORD[0],subjects:S.subjects,rec:S.rec,ended:Date.now()});
-    const keep=el.querySelector('#keep').checked;
-    S.subjects=keep?S.subjects.map((s,n)=>({id:'s'+Date.now()+n,name:s.name,goal:s.goal})):[];
+  const name0=S.sem||ORD[0],i=ORD.indexOf(name0);
+  const W={step:1,end:iso(new Date()),ex:{},hol:false,rg:[{f:'',u:''}],ns:i+1<ORD.length?ORD[i+1]:'',keep:true,err:''};
+  const el=shade('');
+  const head=n=>'<strong>End '+esc(name0)+'</strong><p class="msg">Step '+n+' of 4</p>';
+  const btns=(back,lbl)=>'<p class="msg" style="color:var(--bad)">'+esc(W.err)+'</p><div class="row" style="margin-top:8px;gap:8px">'+(back?'<button class="line" data-back>Back</button>':'<button class="line" data-x>Cancel</button>')+'<button data-next style="flex:1">'+lbl+'</button></div>';
+  function draw(){
+    let h='';
+    if(W.step===1){
+      h=head(1)+'<label style="margin-top:0">Semester end date</label><p class="msg" style="margin:0 0 8px">On which date does '+esc(name0)+' end?</p><input type="date" data-end value="'+W.end+'" aria-label="Semester end date">'+btns(false,'Next');
+    }else if(W.step===2){
+      h=head(2)+'<label style="margin-top:0">Date sheet (optional)</label><p class="msg" style="margin:0 0 8px">Add each subject\u2019s exam date. It is saved with this semester.</p>';
+      if(!S.subjects.length)h+='<p class="msg">No subjects in this semester.</p>';
+      S.subjects.forEach(x=>{const e=W.ex[x.id]||{};h+='<div style="margin-bottom:10px"><strong>'+esc(x.name)+'</strong><div class="row" style="gap:8px;margin-top:4px"><input type="date" data-ed="'+x.id+'" value="'+(e.d||'')+'" aria-label="Exam date for '+esc(x.name)+'"><input data-et="'+x.id+'" maxlength="20" placeholder="Time (optional)" value="'+esc(e.t||'')+'"></div></div>'});
+      h+=btns(true,'Next');
+    }else if(W.step===3){
+      h=head(3)+'<label style="margin-top:0">Are there holidays after this semester?</label><div class="row" style="gap:8px"><button class="chip'+(W.hol?'':' on')+'" data-hol="0" style="flex:1">No</button><button class="chip'+(W.hol?' on':'')+'" data-hol="1" style="flex:1">Yes</button></div>';
+      if(W.hol){
+        W.rg.forEach((r,n)=>{h+='<div class="row" style="gap:8px;margin-top:8px"><input type="date" data-rf="'+n+'" value="'+r.f+'" aria-label="Holidays from"><input type="date" data-ru="'+n+'" value="'+r.u+'" aria-label="Holidays to"></div>'});
+        h+='<button class="ghost" data-more>+ Add another range</button><p class="msg" style="margin:4px 0 0">Every empty date in a range is marked Holiday for all subjects.</p>';
+      }
+      h+=btns(true,'Next');
+    }else{
+      h=head(4)+'<label style="margin-top:0">Start next semester</label>'+picker('ns',W.ns)+'<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" id="keep" style="width:auto"'+(W.keep?' checked':'')+'> Keep the same subjects (attendance starts at zero)</label>'+btns(true,'End &amp; start next');
+    }
+    el.firstChild.innerHTML=h;
+  }
+  function finish(){
+    W.keep=el.querySelector('#keep').checked;
+    const name=pickVal(el,'ns');
+    if(!name){W.ns='';W.err='Enter a name for the next semester.';draw();return}
+    if(W.hol)W.rg.forEach(r=>{if(r.f&&r.u){const d=new Date(r.f+'T00:00:00'),end=new Date(r.u+'T00:00:00');for(let n=0;d<=end&&n<400;n++,d.setDate(d.getDate()+1)){const k=iso(d);S.subjects.forEach(s=>{S.rec[s.id]=S.rec[s.id]||{};if(!S.rec[s.id][k])S.rec[s.id][k]='H'})}}});
+    const exams=S.subjects.map(s=>({name:s.name,d:(W.ex[s.id]||{}).d||'',t:(W.ex[s.id]||{}).t||''})).filter(x=>x.d||x.t);
+    if(S.subjects.length)(S.past=S.past||[]).unshift({name:name0,subjects:S.subjects,rec:S.rec,exams,end:W.end,ended:Date.now()});
+    S.subjects=W.keep?S.subjects.map((s,n)=>({id:'s'+Date.now()+n,name:s.name,goal:s.goal})):[];
     S.rec={};S.sem=name;cur=null;sel.clear();gcur='all';save();el.remove();view='home';render();
+  }
+  el.addEventListener('input',e=>{
+    const t=e.target,d=t.dataset;
+    if(d.ed!==undefined)(W.ex[d.ed]=W.ex[d.ed]||{}).d=t.value;
+    else if(d.et!==undefined)(W.ex[d.et]=W.ex[d.et]||{}).t=t.value;
+    else if(d.rf!==undefined)W.rg[+d.rf].f=t.value;
+    else if(d.ru!==undefined)W.rg[+d.ru].u=t.value;
+    else if(d.end!==undefined)W.end=t.value;
+  });
+  el.onclick=e=>{
+    const t=e.target.closest('button');
+    if(e.target===el||(t&&t.hasAttribute('data-x')))return el.remove();
+    if(!t)return;
+    W.err='';
+    if(t.hasAttribute('data-hol')){W.hol=t.dataset.hol==='1';draw()}
+    else if(t.hasAttribute('data-more')){W.rg.push({f:'',u:''});draw()}
+    else if(t.hasAttribute('data-back')){if(W.step===4){W.ns=pickVal(el,'ns');W.keep=el.querySelector('#keep').checked}W.step--;draw()}
+    else if(t.hasAttribute('data-next')){
+      if(W.step===1){if(!W.end){W.err='Pick the date the semester ends.';draw();return}W.step=2;draw()}
+      else if(W.step===2){W.step=3;draw()}
+      else if(W.step===3){
+        if(W.hol&&W.rg.some(r=>(r.f||r.u)&&(!r.f||!r.u||r.f>r.u))){W.err='Pick a valid from and to date for each range, or leave a range empty.';draw();return}
+        W.step=4;draw();
+      }else finish();
+    }
   };
+  draw();
 }
+
 function pastSheet(){
   const cr=r=>{const c={P:0,A:0,H:0,S:0,L:0};for(const k in r)c[r[k]]++;return c};
+  const exr=p=>p.exams&&p.exams.length?'<div class="msg" style="margin-top:8px"><strong style="color:var(--tx)">Date sheet</strong></div>'+p.exams.slice().sort((a,b)=>(a.d||'~').localeCompare(b.d||'~')).map(x=>'<div class="row num msg" style="padding:3px 0"><span>'+esc(x.name)+'</span><span>'+(x.d?new Date(x.d+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'')+(x.t?' \u00b7 '+esc(x.t):'')+'</span></div>').join(''):'';
   let h='<strong>Past semesters</strong>';
   S.past.forEach((p,n)=>{
     let P=0,T=0,rows='';
     p.subjects.forEach(s=>{const c=cr(p.rec[s.id]||{}),d=den(c);P+=c.P;T+=d;rows+='<div class="row num msg" style="padding:4px 0"><span>'+esc(s.name)+'</span><span>'+c.P+'/'+d+' \u00b7 '+(d?Math.round(c.P*100/d)+'%':'\u2013')+'</span></div>'});
-    h+='<div class="card" style="margin-top:12px"><div class="row"><div><strong>'+esc(p.name)+'</strong><div class="msg">Ended '+new Date(p.ended).toLocaleDateString()+'</div></div><div class="pct num" style="font-size:26px">'+(T?Math.round(P*100/T)+'%':'\u2013')+'</div></div>'+rows+'<button class="ghost" data-pdel="'+n+'">Delete</button></div>';
+    h+='<div class="card" style="margin-top:12px"><div class="row"><div><strong>'+esc(p.name)+'</strong><div class="msg">Ended '+new Date(p.end?p.end+'T00:00:00':p.ended).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'</div></div><div class="pct num" style="font-size:26px">'+(T?Math.round(P*100/T)+'%':'\u2013')+'</div></div>'+rows+exr(p)+'<button class="ghost" data-pdel="'+n+'">Delete</button></div>';
   });
   h+='<div class="row" style="margin-top:12px"><button class="line" data-x style="flex:1">Close</button></div>';
   const el=shade(h);
