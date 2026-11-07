@@ -297,7 +297,7 @@ function endSheet(){
     const exams=S.subjects.map(s=>({name:s.name,d:(W.ex[s.id]||{}).d||'',t:(W.ex[s.id]||{}).t||'',done:false})).filter(x=>x.d||x.t);
     const hol=W.hol?W.rg.filter(r=>r.f&&r.u).map(r=>({f:r.f,u:r.u,approx:r.a!==false})):[];
     const arch=S.subjects.length>0;
-    if(arch)(S.past=S.past||[]).unshift({name:name0,subjects:S.subjects,rec:S.rec,exams:exams.map(x=>Object.assign({},x)),end:W.end,ended:Date.now()});
+    if(arch)(S.past=S.past||[]).unshift({name:name0,subjects:S.subjects,rec:S.rec,exams:exams.map(x=>Object.assign({},x)),end:W.end,v:3,ended:Date.now()});
     S.brk={phase:exams.length?'exams':'holidays',prev:name0,next:name,end:W.end,exams,hol,keep:W.keep?S.subjects.map(s=>({name:s.name,goal:s.goal})):[],arch};
     S.subjects=[];S.rec={};cur=null;sel.clear();gcur='all';save();el.remove();view='home';render();
   }
@@ -522,7 +522,24 @@ function fxSheet(){
 let dayK=iso(new Date());
 setInterval(()=>{const k=iso(new Date());if(k!==dayK){dayK=k;applyFx();render()}},60000);
 
+// One-time fix for people who ended a semester before exams/holidays existed:
+// move them into the break (exam tracker or holidays) instead of the new semester.
+function migrate(){
+  const p=S.past&&S.past[0];
+  if(S.brk||!p||p.v)return;
+  p.v=3;
+  const today=iso(new Date());
+  const fresh=Object.keys(S.rec||{}).every(k=>!Object.keys(S.rec[k]||{}).length);
+  const recent=p.ended&&Date.now()-p.ended<90*864e5;
+  if(fresh&&recent){
+    const exams=(p.exams||[]).map(x=>({name:x.name,d:x.d||'',t:x.t||'',done:!!x.d&&x.d<today}));
+    S.brk={phase:exams.length&&!exams.every(x=>x.done)?'exams':'holidays',prev:p.name,next:S.sem||'Next semester',end:p.end||'',exams,hol:[],keep:(S.subjects||[]).map(s=>({name:s.name,goal:s.goal})),arch:true};
+    S.subjects=[];S.rec={};cur=null;sel.clear();gcur='all';
+  }
+  save();
+}
 function render(){
+  migrate();
   app.innerHTML=view==='home'?home():view==='mark'?mark():graph();
   document.getElementById('t-graph').className=view==='graph'?'on':'';
   document.getElementById('t-home').className=view==='home'?'on':'';
