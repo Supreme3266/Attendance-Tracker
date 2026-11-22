@@ -1,36 +1,55 @@
 # Attendance Tracker
 
-A simple, offline-friendly attendance tracker that runs in any browser (built for Android Chrome).
+A simple attendance tracker made for college students. Add your subjects, mark your days, and always know where you stand. It works on any phone and installs like a normal app.
 
-## Features
-- Add subjects with a custom name and minimum attendance %
-- Select multiple dates at once and mark them Present, Absent, Holiday, Sick leave or Leave
-- Apply a status to all subjects at once (handy for holidays)
-- Arc graph showing the split between present, leave, sick leave, absent and holiday
-- Shows how many days in a row you must attend to reach your minimum (or how many you can still miss)
-- Data is stored in your browser and can be synced to a private GitHub gist. No server of your own needed.
+**Open the app:** [PASTE YOUR VERCEL LINK HERE]
+
+## What it does
+- Add your subjects and set the minimum attendance you need for each one (for example 75%).
+- Mark attendance for one day or many days at once as Present, Absent, Holiday, Sick leave or Leave.
+- Mark a holiday for all subjects in one go.
+- See your attendance on an arc graph, split into present, absent, leave, sick leave and holiday.
+- See how many days in a row you must attend to reach your minimum, or how many days you can still miss.
+- Get a warning when a subject drops below your minimum, or when you forget to mark your days.
+- Look back at past semesters, with a calendar of every day you marked.
+- The app shows today's date and changes its look with the season and with big festivals like Eid, Diwali and Christmas. You can preview or switch this off with the **Theme** button.
 
 ## How the percentage works
-Attendance % = present / (present + absent). Holidays, leave and sick leave are separate categories and are not counted.
+Attendance % = present ÷ (present + absent).
+
+Holidays, leave and sick leave are kept separate and are not counted for or against you.
+
+## Ending a semester
+Tap **End semester** on the Subjects tab. The app takes you through four steps:
+
+1. Pick the date your semester ends.
+2. Add your exam date sheet (date and optional time for each subject).
+3. Add your holidays. If your college has not announced them yet, enter approximate dates and tick **Approximate**. You can change them later.
+4. Name your next semester, and choose whether to keep the same subjects.
+
+After that:
+- **Exam tracker:** you see how many days are left for each exam. Tick each exam when it is done.
+- **Holidays:** once every exam is ticked, the holiday page opens. Edit the dates whenever your college announces the real ones, and tick **Confirmed by college**.
+- **Next semester:** it starts by itself after the last holiday day, or earlier if you tap **Start next semester now**.
+
+Your finished semester is saved under **Past semesters & calendar**.
+
+## Alerts and reminders
+Tap **Alerts & reminders** on the Subjects tab to:
+- Set the default minimum attendance for new subjects.
+- Turn on notifications. They work best when the app is installed, and Chrome decides when they appear, so they are not guaranteed every day.
+- Add a repeating daily reminder to your calendar to mark your attendance. This is the most reliable reminder.
 
 ## Keeping your data safe
-Data is saved in your browser, so clearing site data would erase it. To protect it:
-1. **GitHub sync (automatic):** in the app, tap *Backup & sync* and paste a GitHub token. Create one at GitHub > Settings > Developer settings > Personal access tokens > Tokens (classic), tick **only** `gist`, and set a long expiry. The app keeps your data in a private gist and saves to it after every change. On a new phone or after clearing data, paste the token again to get everything back.
-2. **Manual backup:** *Backup & sync* also lets you download or copy a backup file and restore it later.
+Your data is saved inside your browser. If you clear your browser data, it is erased, so I recommend turning on GitHub sync:
 
-## Install it as an app (Android)
-Open your hosted link in Chrome. Tap the **Install app** button on the Subjects tab, or Chrome's menu (three dots) > **Install app** / **Add to Home screen**. It then opens full-screen from your home screen and works offline. It needs these files in the same folder: `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`.
+1. Go to GitHub > Settings > Developer settings > Personal access tokens > Tokens (classic) and create a new token.
+2. Tick **only** the `gist` permission and set a long expiry.
+3. In the app, tap **Backup & sync**, paste the token and tap **Connect GitHub**.
 
-## Run it
-Open `index.html` in a browser. No build step, no dependencies.
+Your data is then saved to a private gist on your own GitHub account after every change. On a new phone, or after clearing your data, paste the same token again to get everything back.
 
-## Host it free on Vercel or GitHub Pages
-On Vercel: import the repo, leave the settings as they are, and deploy. Later pushes redeploy automatically.
+You can also copy or download a backup file from **Backup & sync** and restore it later.
 
-### GitHub Pages option
-1. Upload `index.html` and `README.md` to a new repository.
-2. Go to **Settings > Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then Save.
-4. After a minute your app is live at `https://<your-username>.github.io/<repo-name>/`.
-
-On Android, open that link in Chrome and choose **Add to Home screen**.
+## Install it on your phone
+Open the app in Chrome on Android. Tap **Install app** on the Subjects tab, or open Chrome's menu (three dots) and choose **Install app** or **Add to Home screen**. It then opens full screen from your home screen and works offline.
