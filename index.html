@@ -117,7 +117,7 @@ body[data-top="1"] main{padding-top:42px}
 </nav>
 <div id="fx" aria-hidden="true"></div>
 <script>
-const K='attendance_v1';
+const K='attendance_v1',VER='2026-11-22 b';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.subjects)S={subjects:[],rec:{}};
@@ -152,7 +152,7 @@ function home(){
     +'<div class="bar"><div class="fill'+(t&&pc<s.goal?' low':'')+'" style="width:'+pc+'%"></div><div class="tick" style="left:'+s.goal+'%"></div></div>'
     +'<div class="row"><div class="msg">'+advice(p,t,s.goal)+'</div><div><button class="ghost" data-edit="'+s.id+'">Edit</button></div></div></div>';
   });
-  h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+(S.past&&S.past.length?'<button class="line" style="width:100%;margin-top:10px" data-past>Past semesters &amp; calendar ('+S.past.length+')</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-alerts>Alerts &amp; reminders</button><button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><button class="line" style="width:100%;margin-top:10px" data-fxopen>Theme: '+fxLabel()+'</button><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
+  h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+(S.past&&S.past.length?'<button class="line" style="width:100%;margin-top:10px" data-past>Past semesters &amp; calendar ('+S.past.length+')</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-alerts>Alerts &amp; reminders</button><button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><button class="line" style="width:100%;margin-top:10px" data-fxopen>Theme: '+fxLabel()+'</button><p class="msg" style="text-align:center;margin-top:14px">Version '+VER+'</p><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
   return h;
 }
 
@@ -755,7 +755,11 @@ pull();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;render()});
 window.addEventListener('appinstalled',()=>{ip=null;render()});
-if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const had=!!navigator.serviceWorker.controller;let rl=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script>
 </body>
 </html>
