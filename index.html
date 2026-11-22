@@ -121,7 +121,7 @@ const K='attendance_v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.subjects)S={subjects:[],rec:{}};
-const localSave=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const localSave=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}syncSum()};
 let gh={},syncMsg='',pt;
 try{gh=JSON.parse(localStorage.getItem('att_gh'))||{}}catch(e){}
 const save=()=>{S.ts=Date.now();localSave();clearTimeout(pt);if(gh.tok&&gh.gid)pt=setTimeout(push,1500)};
@@ -144,6 +144,7 @@ function home(){
   if(S.brk)return brk();
   let P=0,T=0;S.subjects.forEach(s=>{const x=stats(s.id);P+=x.p;T+=x.t});
   let h=dl()+'<h1>Attendance</h1><div class="row" style="margin:2px 0 8px"><strong>'+esc(S.sem||'First semester')+'</strong><span><button class="ghost" data-rename>Rename</button> <button class="line" data-endsem>End semester</button></span></div><p class="sub num">'+(T?'Overall '+(P*100/T).toFixed(1)+'% \u00b7 '+P+' of '+T+' classes':'Add your subjects to get started')+'</p>';
+  h+=alerts();
   if(!S.subjects.length)h+='<div class="card empty">No subjects yet. Add the first one below.</div>';
   S.subjects.forEach(s=>{
     const {p,t}=stats(s.id),pc=t?p*100/t:0;
@@ -151,7 +152,7 @@ function home(){
     +'<div class="bar"><div class="fill'+(t&&pc<s.goal?' low':'')+'" style="width:'+pc+'%"></div><div class="tick" style="left:'+s.goal+'%"></div></div>'
     +'<div class="row"><div class="msg">'+advice(p,t,s.goal)+'</div><div><button class="ghost" data-edit="'+s.id+'">Edit</button></div></div></div>';
   });
-  h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+(S.past&&S.past.length?'<button class="line" style="width:100%;margin-top:10px" data-past>Past semesters &amp; calendar ('+S.past.length+')</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><button class="line" style="width:100%;margin-top:10px" data-fxopen>Theme: '+fxLabel()+'</button><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
+  h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+(S.past&&S.past.length?'<button class="line" style="width:100%;margin-top:10px" data-past>Past semesters &amp; calendar ('+S.past.length+')</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-alerts>Alerts &amp; reminders</button><button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><button class="line" style="width:100%;margin-top:10px" data-fxopen>Theme: '+fxLabel()+'</button><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
   return h;
 }
 
@@ -571,6 +572,69 @@ setInterval(()=>{const k=iso(new Date());if(k!==dayK){dayK=k;applyFx();render()}
 
 // One-time fix for people who ended a semester before exams/holidays existed:
 // move them into the break (exam tracker or holidays) instead of the new semester.
+const missingDays=(last,today)=>{if(!last)return 0;const t=new Date(today+'T00:00:00');let n=0;for(let d=new Date(last+'T00:00:00'),i=0;i<400;i++){d.setDate(d.getDate()+1);if(d>=t)break;if(d.getDay()!==0)n++}return n};
+function lastMark(){let m='';for(const id in S.rec)for(const k in S.rec[id])if(k>m)m=k;return m}
+function alerts(){
+  if(S.brk||!S.subjects.length)return'';
+  let h='';
+  S.subjects.forEach(s=>{
+    const x=stats(s.id);if(!x.t)return;
+    const pc=x.p*100/x.t;
+    if(pc<s.goal)h+='<div class="card" style="border-color:var(--bad)"><strong>'+esc(s.name)+' is below your minimum</strong><div class="msg num">'+pc.toFixed(1)+'% now, '+s.goal+'% needed. '+advice(x.p,x.t,s.goal)+'</div></div>';
+    else if(Math.floor(x.p*100/s.goal-x.t+1e-9)<=0)h+='<div class="card"><strong>'+esc(s.name)+' is right at your minimum</strong><div class="msg">Missing the next class would drop it below '+s.goal+'%.</div></div>';
+  });
+  const miss=missingDays(lastMark(),iso(new Date()));
+  if(miss>0)h+='<div class="card"><div class="row"><div><strong>'+miss+' day'+(miss>1?'s':'')+' not marked</strong><div class="msg">Last marked on '+dfmt(lastMark())+'. Holidays count too, so mark them as Holiday.</div></div><button class="line" data-go="mark">Mark now</button></div></div>';
+  return h;
+}
+function syncSum(){
+  try{
+    const subs=(S.subjects||[]).map(s=>{const x=stats(s.id);return{n:s.name,g:s.goal,p:x.p,t:x.t}});
+    const o=indexedDB.open('att',1);
+    o.onupgradeneeded=()=>o.result.createObjectStore('kv');
+    o.onsuccess=()=>{try{o.result.transaction('kv','readwrite').objectStore('kv').put({subs,last:lastMark(),off:!!S.brk},'sum')}catch(e){}};
+  }catch(e){}
+}
+async function enableNotifs(setMsg){
+  try{
+    if(!('Notification' in window)||!('serviceWorker' in navigator)||location.protocol!=='https:'){setMsg('This browser or page does not support notifications.');return}
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){setMsg('Not allowed. You can allow notifications in Chrome\u2019s site settings.');return}
+    const reg=await navigator.serviceWorker.ready;
+    syncSum();
+    let bg=false;
+    try{if('periodicSync' in reg){await reg.periodicSync.register('att-check',{minInterval:12*36e5});bg=true}}catch(e){}
+    await reg.showNotification('Alerts are on',{body:'You will get a nudge if attendance drops below your minimum or days go unmarked.',icon:'icon-192.png',tag:'att-test'});
+    setMsg(bg?'On. Chrome checks in the background now and then, but it decides the timing, so it is not guaranteed daily.':'Allowed, but background checks are not available here. Use the daily calendar reminder below for a reliable nudge.');
+  }catch(e){setMsg('Could not turn on notifications ('+(e.message||e)+').')}
+}
+function dlIcs(hhmm){
+  const t=(hhmm||'18:00').split(':').map(Number),n=new Date(),z=x=>String(x).padStart(2,'0');
+  const loc=n.getFullYear()+z(n.getMonth()+1)+z(n.getDate())+'T'+z(t[0])+z(t[1])+'00';
+  const st=n.getUTCFullYear()+z(n.getUTCMonth()+1)+z(n.getUTCDate())+'T'+z(n.getUTCHours())+z(n.getUTCMinutes())+z(n.getUTCSeconds())+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Attendance Tracker//EN','BEGIN:VEVENT','UID:att-daily-'+Date.now()+'@attendance-tracker','DTSTAMP:'+st,'DTSTART:'+loc,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Mark today\u2019s attendance','DESCRIPTION:Open the Attendance Tracker and mark today.','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Mark today\u2019s attendance','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='attendance-reminder.ics';a.click();
+}
+function alertsSheet(){
+  const perm='Notification' in window?Notification.permission:'unsupported';
+  const el=shade('<strong>Alerts &amp; reminders</strong>'
+   +'<label for="dg">Minimum attendance for new subjects (%)</label><div class="row" style="gap:8px"><input id="dg" type="number" inputmode="numeric" min="1" max="99" value="'+(S.defGoal||75)+'"><button class="line" data-dg>Save</button></div><button class="ghost" data-dgall>Apply to all current subjects</button>'
+   +'<label>Notifications</label><p class="msg" id="nm">'+(perm==='granted'?'Allowed.':perm==='denied'?'Blocked in Chrome\u2019s site settings.':'Not turned on yet.')+' You get a nudge if a subject drops below its minimum or days go unmarked.</p><button data-notif style="width:100%">Turn on notifications</button>'
+   +'<label for="rt">Daily reminder</label><div class="row" style="gap:8px"><input id="rt" type="time" value="18:00"><button class="line" data-ics>Add to calendar</button></div><p class="msg">Adds a repeating \u201cmark today\u2019s attendance\u201d reminder to your calendar. Delete it from the calendar when the semester ends.</p>'
+   +'<div class="row" style="margin-top:14px"><button class="line" data-x style="flex:1">Close</button></div>');
+  const say=m=>{const n=el.querySelector('#nm');if(n)n.textContent=m};
+  const goal=()=>Math.min(99,Math.max(1,parseInt(el.querySelector('#dg').value,10)||75));
+  el.onclick=e=>{
+    const t=e.target.closest('button');
+    if(e.target===el||(t&&t.hasAttribute('data-x')))return el.remove();
+    if(!t)return;
+    if(t.hasAttribute('data-dg')){S.defGoal=goal();save();say('Saved. New subjects start at '+S.defGoal+'%.')}
+    else if(t.hasAttribute('data-dgall')){if(confirm('Set every current subject to '+goal()+'%?')){S.defGoal=goal();S.subjects.forEach(s=>s.goal=S.defGoal);save();render();say('All subjects now need '+S.defGoal+'%.')}}
+    else if(t.hasAttribute('data-notif'))enableNotifs(say);
+    else if(t.hasAttribute('data-ics'))dlIcs(el.querySelector('#rt').value);
+  };
+}
 const lastBtn=()=>S.past&&S.past[0]&&S.brk&&S.brk.arch?'<button class="line" style="width:100%;margin-top:10px" data-plast>Last semester: attendance &amp; calendar</button>':'';
 function pastView(n){
   const p=S.past&&S.past[n];
@@ -626,7 +690,7 @@ function render(){
 }
 
 function sheet(id){
-  const s=S.subjects.find(x=>x.id===id)||{name:'',goal:75};
+  const s=S.subjects.find(x=>x.id===id)||{name:'',goal:S.defGoal||75};
   const el=document.createElement('div');el.className='shade';
   el.innerHTML='<div class="sheet" role="dialog" aria-label="Subject"><strong>'+(id?'Edit subject':'New subject')+'</strong>'
   +'<label for="sn">Subject name</label><input id="sn" maxlength="40" placeholder="e.g. DBMS" value="'+esc(s.name)+'">'
@@ -663,6 +727,7 @@ document.addEventListener('click',e=>{
   else if('past' in D)pastSheet();
   else if('fxopen' in D)fxSheet();
   else if('plast' in D)pastView(0);
+  else if('alerts' in D)alertsSheet();
   else if('hadd' in D){S.brk.hol.push({f:'',u:'',approx:true});save();render()}
   else if('hdel' in D){S.brk.hol.splice(+D.hdel,1);save();render()}
   else if('skipex' in D){S.brk.phase='holidays';save();render()}
@@ -684,6 +749,7 @@ document.addEventListener('change',e=>{
 });
 checkBreak();
 render();
+syncSum();
 applyFx();
 pull();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
