@@ -71,8 +71,26 @@ input,select{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border
 #fx .lights:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--mu);opacity:.6}
 #fx .lights b{position:relative;display:block;width:9px;height:13px;margin-top:2px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:tw 1.4s ease-in-out infinite alternate}
 #fx .moon{position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 10px);filter:drop-shadow(0 0 8px #e8c35a)}
-body[data-fx="christmas"] main,body[data-fx="diwali"] main{padding-top:40px}
-@media(prefers-reduced-motion:reduce){#fx .flake,#fx .sp,#fx .pt,#fx .lf,#fx .mt,#fx .em,#fx .blob{display:none}#fx .st,#fx .lights b{animation:none}}
+#fx .em.up{top:auto;bottom:-30px;animation-name:rise}
+#fx .dr{left:-12%;animation:fly linear infinite}
+@keyframes fly{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(65vw,var(--dy),0)}100%{transform:translate3d(130vw,0,0)}}
+#fx .pop{animation:pop 2.6s ease-out infinite}
+@keyframes pop{0%{transform:scale(.2);opacity:0}35%{opacity:1}100%{transform:scale(1.3);opacity:0}}
+#fx .cf{top:-14px;opacity:.9;animation:spin linear infinite}
+#fx .erow{position:absolute;left:0;right:0;display:flex;justify-content:space-around;padding:0 14px;font-size:26px;line-height:1}
+#fx .erow.t{top:calc(env(safe-area-inset-top,0px) + 4px);align-items:flex-start;padding-top:4px}
+#fx .erow.t.k{top:calc(env(safe-area-inset-top,0px) + 12px)}
+#fx .erow.b{bottom:calc(76px + env(safe-area-inset-bottom,0px));align-items:flex-end}
+#fx .erow.l{justify-content:flex-start;gap:22px}
+#fx .erow.r{justify-content:flex-end;gap:6px}
+#fx .erow.w:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--mu);opacity:.5}
+#fx .erow span{display:block;transform-origin:50% 0;animation:sway 3s ease-in-out infinite alternate}
+#fx .erow.b span{transform-origin:50% 100%;animation:bob 2.4s ease-in-out infinite alternate}
+#fx .erow.f span{animation:flick .8s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes bob{from{transform:scale(1)}to{transform:scale(1.08)}}
+body[data-top="1"] main{padding-top:42px}
+@media(prefers-reduced-motion:reduce){#fx .flake,#fx .sp,#fx .pt,#fx .lf,#fx .mt,#fx .em,#fx .blob,#fx .dr,#fx .pop,#fx .cf{display:none}#fx .erow span{animation:none}#fx .st,#fx .lights b{animation:none}}
 #fx .pt{top:-14px;border-radius:70% 0 70% 0;opacity:.85;animation:spin linear infinite}
 #fx .lf{top:-16px;border-radius:0 100% 0 100%;opacity:.9;animation:spin linear infinite}
 @keyframes spin{to{transform:translate3d(var(--dx),108vh,0) rotate(600deg)}}
@@ -489,19 +507,47 @@ const SEAS={
   summer:()=>'<div class="sun"></div>'+fall('mt',10,['#fff6c2'],3,5),
   autumn:()=>fall('lf',14,['#d9701f','#c0392b','#e0a526','#8c4a1f'],10,16)
 };
-const crescent=()=>moon+stars(16);
+// Physics rule: only things that really fall (snow, leaves, petals, confetti) fall.
+// Hanging things (lanterns, garlands, flags, bells) hang from the top and sway.
+// Standing things (diyas, pumpkins, eggs, tree, fire) sit at the bottom.
+// Light things (hearts, ghosts, music, sparks) float up. Kites and bats fly across.
+const CONF=['#e53935','#fdd835','#43a047','#1e88e5','#ec407a','#ff9800'];
+const PINK=['#f7b6c8','#fbd3df','#ffffff'];
+const R=(a,pos,cls)=>'<div class="erow '+pos+(cls?' '+cls:'')+'">'+a.map((x,i)=>'<span style="animation-delay:-'+(i*.5).toFixed(1)+'s">'+x+'</span>').join('')+'</div>';
+const up=(a,n)=>Array.from({length:n},()=>'<i class="em up" style="left:'+rnd(0,100).toFixed(1)+'%;font-size:'+rnd(16,26).toFixed(0)+'px;--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(8,15).toFixed(1)+'s;animation-delay:-'+rnd(0,15).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const drift=(a,n)=>Array.from({length:n},()=>'<i class="dr" style="top:'+rnd(6,38).toFixed(0)+'%;--dy:'+rnd(-40,40).toFixed(0)+'px;font-size:'+rnd(22,32).toFixed(0)+'px;animation-duration:'+rnd(14,26).toFixed(1)+'s;animation-delay:-'+rnd(0,26).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const pop=(a,n)=>Array.from({length:n},()=>'<i class="pop" style="left:'+rnd(6,90).toFixed(0)+'%;top:'+rnd(6,40).toFixed(0)+'%;font-size:'+rnd(26,40).toFixed(0)+'px;animation-delay:-'+rnd(0,2.6).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const FLAGS=['🇮🇳','🇮🇳','🇮🇳','🇮🇳','🇮🇳','🇮🇳'];
+const crescent=()=>moon+stars(14);
 const STY={
-  christmas:()=>lights(['#e53935','#43a047','#fdd835','#1e88e5'])+tree,
-  diwali:()=>lights(['#ff9800','#ffc107','#ff5722','#ffeb3b'])+diyas+sparks(18),
-  ramadan:crescent,eid:crescent,adha:crescent,milad:crescent,
+  newyear:()=>pop(['🎆','🎇','✨'],5)+fall('cf',22,CONF,5,9),
+  lohri:()=>drift(['🪁'],4)+R(['🔥','🔥','🔥'],'b','f')+sparks(10),
+  republic:()=>'<div class="bar3"></div>'+R(FLAGS,'t','k'),
+  independence:()=>'<div class="bar3"></div>'+R(FLAGS,'t','k')+drift(['🪁'],3),
+  valentine:()=>up(['❤️','💖','💗'],12),
+  shivratri:()=>moon+stars(12)+R(['🔔','🔱','🔔'],'t','w l'),
   holi:()=>blobs(10),
-  republic:()=>'<div class="bar3"></div>'+em(['🇮🇳'],7),
-  independence:()=>'<div class="bar3"></div>'+em(['🇮🇳'],7)
+  easter:()=>R(['🌷','🥚','🐣','🥚','🌷','🐇'],'b'),
+  baisakhi:()=>R(['🌾','🌾','🌾','🌾','🌾','🌾','🌾'],'b'),
+  rakhi:()=>R(['🎀','🌸','🎀','🌸','🎀'],'t','w')+fall('pt',9,PINK,8,13),
+  janmashtami:()=>R(['🏺'],'t','w')+R(['🦚'],'b')+up(['🎶'],6),
+  ganesh:()=>R(['🌼','🌺','🌼','🌺','🌼','🌺','🌼'],'t','w')+diyas,
+  dussehra:()=>R(['🌼','🌼','🌼','🌼','🌼','🌼','🌼'],'t','w')+R(['🔥','🔥','🔥'],'b','f')+sparks(16),
+  halloween:()=>R(['🕸️'],'t','l')+R(['🎃','🎃','🎃','🎃'],'b')+drift(['🦇'],4)+up(['👻'],3),
+  diwali:()=>lights(['#ff9800','#ffc107','#ff5722','#ffeb3b'])+diyas+sparks(16)+pop(['🎆','✨'],3),
+  gurpurab:()=>lights(['#ffd54f','#fff3b0','#ffb300'])+diyas+sparks(8),
+  blackfriday:()=>R(['🏷️','🏷️','🏷️','🏷️','🏷️'],'t','w')+R(['🛍️','🛍️','🛍️'],'b'),
+  christmas:()=>lights(['#e53935','#43a047','#fdd835','#1e88e5'])+tree+R(['🎁','🎁'],'b','r'),
+  ramadan:()=>crescent()+R(['🏮','🏮','🏮'],'t','w l'),
+  eid:()=>crescent()+R(['🏮','🏮','🏮'],'t','w l'),
+  adha:crescent,
+  milad:()=>crescent()+lights(['#2e7d32','#66bb6a','#ffffff'])
 };
 function applyFx(){
-  const x=fxNow();
+  const x=fxNow(),html=(x.s?SEAS[x.s]():'')+(x.f?(STY[x.f.k]||(()=>''))():'');
   document.body.dataset.fx=x.f?x.f.k:'';
-  document.getElementById('fx').innerHTML=(x.s?SEAS[x.s]():'')+(x.f?(STY[x.f.k]||(()=>em(x.f.e,12)))():'');
+  document.body.dataset.top=/class="(lights|bar3|erow t)/.test(html)?'1':'';
+  document.getElementById('fx').innerHTML=html;
 }
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const fxLabel=()=>{if(fxPref==='auto')return'Auto';if(fxPref==='off')return'Off';const k=fxPref.slice(2);return fxPref[0]==='s'?cap(k):(ALLF.find(x=>x.k===k)||{l:k}).l};
