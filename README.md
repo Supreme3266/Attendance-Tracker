@@ -1,6 +1,6 @@
 # Attendance Tracker
 
-A simple attendance tracker made for college students. Add your subjects, mark your days, and always know where you stand. It works on any phone and installs like a normal app.
+A simple attendance tracker made for college students. Add your subjects, mark your days, and always know where you stand. It works on phones, tablets and on Windows and Mac computers, and it installs like a normal app.
 
 **Open the app:** [https://attendancetrack-two.vercel.app/](https://attendancetrack-two.vercel.app/)
 
@@ -57,5 +57,23 @@ You can also copy or download a backup file from **Backup & sync** and restore i
 - Your GitHub token is saved only on your phone. Use a token with the `gist` permission only. The app warns you if your token can do more than that.
 - Only restore a backup that you made yourself. Never paste a backup from someone you don't know.
 
-## Install it on your phone
-Open the app in Chrome on Android. Tap **Install app** on the Subjects tab, or open Chrome's menu (three dots) and choose **Install app** or **Add to Home screen**. It then opens full screen from your home screen and works offline.
+## Keyboard shortcuts (computer)
+Press **?** anywhere in the app to see this list.
+
+| Key | What it does |
+| --- | --- |
+| 1, 2, 3 | Go to Subjects, Mark dates or Graph |
+| Arrow keys | Move around the calendar |
+| Enter or Space | Select or unselect a date |
+| Shift + click | Select a whole range of dates |
+| P, A, H, S, L | Mark the selected dates Present, Absent, Holiday, Sick leave or Leave |
+| C | Clear the selected dates |
+| Page Up / Page Down | Previous or next month |
+| Esc | Close a window, or clear your selection |
+
+## Install it as an app
+- **Android phone:** open the app in Chrome. Tap **Install app** on the Subjects tab, or open Chrome's menu (three dots) and choose **Install app** or **Add to Home screen**.
+- **Windows or Mac with Chrome or Edge:** click **Install app** on the Subjects tab, or the install icon at the right end of the address bar.
+- **Mac with Safari:** choose **File > Add to Dock**.
+
+Once installed, it opens in its own window or full screen and works offline.

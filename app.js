@@ -1,5 +1,5 @@
 
-const K='attendance_v1',VER='2026-11-25 sec';
+const K='attendance_v1',VER='2026-11-25 desktop';
 // ---- Input safety: everything loaded from storage, GitHub or a pasted backup is checked here first ----
 const RID=/^[A-Za-z0-9_-]{1,40}$/,RDT=/^\d{4}-\d{2}-\d{2}$/;
 const cs=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -37,7 +37,7 @@ try{gh=JSON.parse(localStorage.getItem('att_gh'))||{}}catch(e){}
 const save=()=>{S.ts=Date.now();localSave();clearTimeout(pt);if(gh.tok&&gh.gid)pt=setTimeout(push,1500)};
 const esc=s=>String(s).replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let ip=null,allSubj=false,gcur='all',view='home',cur=null,sel=new Set(),ym=new Date();ym.setDate(1);
+let lastDate='',ip=null,allSubj=false,gcur='all',view='home',cur=null,sel=new Set(),ym=new Date();ym.setDate(1);
 const app=document.getElementById('app');
 
 function cnt(id){const r=S.rec[id]||{},c={P:0,A:0,H:0,S:0,L:0};for(const k in r)c[r[k]]++;return c}
@@ -189,6 +189,9 @@ function shade(html){
   const el=document.createElement('div');el.className='shade';
   el.innerHTML='<div class="sheet" style="max-height:90vh;overflow:auto">'+html+'</div>';
   document.body.appendChild(el);
+  const sh=el.firstChild,prev=document.activeElement;
+  if(sh&&sh.setAttribute){sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.tabIndex=-1;sh.focus()}
+  const rm=el.remove.bind(el);el.remove=()=>{rm();if(prev&&prev.focus&&document.contains(prev))prev.focus()};
   el.addEventListener('change',e=>{if(e.target.hasAttribute('data-pick'))el.querySelector('#'+e.target.id+'c').style.display=e.target.value==='__c'?'':'none'});
   return el;
 }
@@ -485,6 +488,41 @@ function fxSheet(){
     if(t&&t.dataset.f){fxPref=t.dataset.f;try{localStorage.setItem(FXK,fxPref)}catch(x){}applyFx();el.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===fxPref))}
   };
 }
+function applyStatus(st){
+  if(!sel.size||!S.subjects.length||S.brk)return;
+  const ids=allSubj?S.subjects.map(s=>s.id):[cur];
+  ids.forEach(i=>S.rec[i]=S.rec[i]||{});
+  ids.forEach(i=>sel.forEach(k=>{st==='C'?delete S.rec[i][k]:S.rec[i][k]=st}));
+  sel.clear();save();render();
+}
+function helpSheet(){
+  const rows=[['1  2  3','Subjects, Mark dates, Graph'],['Arrow keys','Move around the calendar'],['Enter / Space','Select or unselect a date'],['Shift + click','Select a range of dates'],['P  A  H  S  L','Mark the selected dates Present, Absent, Holiday, Sick leave, Leave'],['C','Clear the selected dates'],['Page Up / Down','Previous or next month'],['Esc','Close a window, or clear the selection'],['?','Show this list']];
+  const el=shade('<strong>Keyboard shortcuts</strong>'+rows.map(r=>'<div class="row" style="padding:7px 0;border-top:1px solid var(--bd);gap:12px;align-items:flex-start"><kbd>'+r[0]+'</kbd><span class="msg" style="text-align:right">'+r[1]+'</span></div>').join('')+'<div class="row" style="margin-top:14px"><button class="line" data-x style="flex:1">Close</button></div>');
+  el.onclick=e=>{const t=e.target.closest('button');if(e.target===el||(t&&t.hasAttribute('data-x')))el.remove()};
+}
+document.addEventListener('keydown',e=>{
+  const t=e.target,k=e.key;
+  if(k==='Escape'){
+    const sh=document.querySelectorAll('.shade');
+    if(sh.length){sh[sh.length-1].click();e.preventDefault()}
+    else if(sel.size){sel.clear();render()}
+    return;
+  }
+  if(t.matches&&t.matches('.cal button.d')&&{ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[k]){
+    const c=[...document.querySelectorAll('.cal button.d')],n=c[c.indexOf(t)+{ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[k]];
+    if(n){n.focus();e.preventDefault()}
+    return;
+  }
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
+  if(typing||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.shade'))return;
+  if(k==='1'||k==='2'||k==='3'){view=['home','mark','graph'][+k-1];render();return}
+  if(k==='?'){helpSheet();return}
+  if(view==='mark'&&!S.brk){
+    if(k==='PageUp'||k==='PageDown'){ym.setMonth(ym.getMonth()+(k==='PageUp'?-1:1));render();e.preventDefault();return}
+    const m={p:'P',a:'A',h:'H',s:'S',l:'L',c:'C'}[k.toLowerCase()];
+    if(m)applyStatus(m);
+  }
+});
 let dayK=iso(new Date());
 setInterval(()=>{const k=iso(new Date());if(k!==dayK){dayK=k;applyFx();render()}},60000);
 
@@ -600,6 +638,13 @@ function migrate(){
   save();
 }
 function render(){
+  const ae=document.activeElement;let q='';
+  if(ae&&ae.attributes&&app.contains(ae)){const a=[...ae.attributes].find(x=>x.name.indexOf('data-')===0);if(a)q='['+a.name+'="'+CSS.escape(a.value)+'"]'}
+  app.className='v-'+view;
+  render0();
+  if(q){const t=app.querySelector(q);if(t&&t.focus)t.focus()}
+}
+function render0(){
   migrate();
   app.innerHTML=view==='home'?home():view==='mark'?mark():graph();
   document.getElementById('t-graph').className=view==='graph'?'on':'';
@@ -652,7 +697,11 @@ document.addEventListener('click',e=>{
   else if('backex' in D){S.brk.phase='exams';save();render()}
   else if('startnext' in D){if(confirm('Start '+S.brk.next+' now?')){startNext();render()}}
   else if('mo' in D){ym.setMonth(ym.getMonth()+Number(D.mo));render()}
-  else if('date' in D){sel.has(D.date)?sel.delete(D.date):sel.add(D.date);render()}
+  else if('date' in D){
+    if(e.shiftKey&&lastDate&&lastDate!==D.date){const a=new Date(lastDate+'T00:00:00'),b=new Date(D.date+'T00:00:00'),x=a<b?a:b,y=a<b?b:a;for(let d=new Date(x),i=0;d<=y&&i<400;i++,d.setDate(d.getDate()+1))sel.add(iso(d))}
+    else sel.has(D.date)?sel.delete(D.date):sel.add(D.date);
+    lastDate=D.date;render();
+  }
   else if('desel' in D){sel.clear();render()}
   else if('set' in D&&sel.size){
     const ids=allSubj?S.subjects.map(s=>s.id):[cur];ids.forEach(i=>S.rec[i]=S.rec[i]||{});

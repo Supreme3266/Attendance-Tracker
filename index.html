@@ -107,6 +107,31 @@ body[data-top="1"] main{padding-top:42px}
 @keyframes flick{from{transform:scaleY(.88) translateX(-1px)}to{transform:scaleY(1.08) translateX(1px)}}
 #fx .tree{position:absolute;left:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 #fx .tw{animation:tw 1.2s ease-in-out infinite alternate}
+nav .hint{display:none}
+kbd{font:600 13px system-ui,sans-serif;padding:3px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);white-space:nowrap}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(.94)}.d:hover{border-color:var(--tx)}}
+@media(min-width:600px){main{max-width:720px}}
+@media(min-width:900px){
+  body{padding-left:230px;padding-bottom:28px}
+  nav{top:0;bottom:0;left:0;right:auto;width:230px;flex-direction:column;justify-content:flex-start;gap:6px;padding:22px 14px;border-top:0;border-right:1px solid var(--bd)}
+  nav:before{content:"Attendance Tracker";font-weight:700;font-size:18px;letter-spacing:-.02em;padding:2px 12px 14px}
+  nav button{flex:none;text-align:left;padding:11px 14px}
+  nav .hint{display:block;margin-top:auto;padding:10px 12px;font-size:13px;color:var(--mu)}
+  main{max-width:1120px;padding:30px 36px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-items:start}
+  main>:not(.card){grid-column:1/-1;margin-top:0;margin-bottom:0}
+  main>.card{margin-bottom:0}
+  main>.card.empty{grid-column:1/-1}
+  main>button,main>label{max-width:420px}
+  .v-mark>.card{grid-column:1/-1;max-width:640px}
+  .v-graph{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shade{align-items:center}
+  .sheet{max-width:560px;border-radius:18px;padding-bottom:18px}
+  #fx .erow.b,#fx .diyas,#fx .tree{bottom:18px}
+  #fx .erow.b,#fx .diyas{left:230px}
+  #fx .tree{left:250px}
+  body{padding-bottom:80px}
+  .cal .d{aspect-ratio:auto;height:54px}
+}
 </style>
 </head>
 <body>
@@ -115,6 +140,7 @@ body[data-top="1"] main{padding-top:42px}
   <button id="t-home" data-go="home">Subjects</button>
   <button id="t-mark" data-go="mark">Mark dates</button>
   <button id="t-graph" data-go="graph">Graph</button>
+  <span class="hint">Press ? for keyboard shortcuts</span>
 </nav>
 <div id="fx" aria-hidden="true"></div>
 <script src="app.js"></script>
