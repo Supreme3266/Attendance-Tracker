@@ -2,7 +2,7 @@
 
 A simple attendance tracker made for college students. Add your subjects, mark your days, and always know where you stand. It works on any phone and installs like a normal app.
 
-**Open the app:** [PASTE YOUR VERCEL LINK HERE]
+**Open the app:** [https://attendancetrack-two.vercel.app/](https://attendancetrack-two.vercel.app/)
 
 ## What it does
 - Add your subjects and set the minimum attendance you need for each one (for example 75%).
@@ -50,6 +50,12 @@ Your data is saved inside your browser. If you clear your browser data, it is er
 Your data is then saved to a private gist on your own GitHub account after every change. On a new phone, or after clearing your data, paste the same token again to get everything back.
 
 You can also copy or download a backup file from **Backup & sync** and restore it later.
+
+## Privacy and security
+- There are no accounts and no passwords. Your attendance stays on your phone, or in your own GitHub gist if you turn on sync.
+- The gist is a "secret" gist: it is not listed publicly, but anyone who has its link can read it, and it is not encrypted. Don't share its link.
+- Your GitHub token is saved only on your phone. Use a token with the `gist` permission only. The app warns you if your token can do more than that.
+- Only restore a backup that you made yourself. Never paste a backup from someone you don't know.
 
 ## Install it on your phone
 Open the app in Chrome on Android. Tap **Install app** on the Subjects tab, or open Chrome's menu (three dots) and choose **Install app** or **Add to Home screen**. It then opens full screen from your home screen and works offline.
