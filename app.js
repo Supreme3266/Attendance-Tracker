@@ -1,5 +1,6 @@
+window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
 
-const K='attendance_v1',VER='2026-11-25 desktop';
+const K='attendance_v1',VER='2026-12-22 analytics';
 // ---- Input safety: everything loaded from storage, GitHub or a pasted backup is checked here first ----
 const RID=/^[A-Za-z0-9_-]{1,40}$/,RDT=/^\d{4}-\d{2}-\d{2}$/;
 const cs=(v,n)=>typeof v==='string'?v.slice(0,n):'';

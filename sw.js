@@ -1,4 +1,4 @@
-const C = 'attendance-v5';
+const C = 'attendance-v6';
 const FILES = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
@@ -9,7 +9,8 @@ self.addEventListener('activate', e => {
 // Network first: online users always get the newest version. The cache is only the offline fallback.
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  const u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/_vercel/')) return;
   e.respondWith(fetch(r).then(res => {
     if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); }
     return res;

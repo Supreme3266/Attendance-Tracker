@@ -52,6 +52,7 @@ Your data is then saved to a private gist on your own GitHub account after every
 You can also copy or download a backup file from **Backup & sync** and restore it later.
 
 ## Privacy and security
+- The app counts anonymous visits and page views with Vercel Web Analytics. It never sees your subjects or attendance.
 - There are no accounts and no passwords. Your attendance stays on your phone, or in your own GitHub gist if you turn on sync.
 - The gist is a "secret" gist: it is not listed publicly, but anyone who has its link can read it, and it is not encrypted. Don't share its link.
 - Your GitHub token is saved only on your phone. Use a token with the `gist` permission only. The app warns you if your token can do more than that.
