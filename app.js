@@ -1,6 +1,6 @@
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
 
-const K='attendance_v1',VER='2026-12-22 analytics';
+const K='attendance_v1',VER='2026-12-23 polish';
 // ---- Input safety: everything loaded from storage, GitHub or a pasted backup is checked here first ----
 const RID=/^[A-Za-z0-9_-]{1,40}$/,RDT=/^\d{4}-\d{2}-\d{2}$/;
 const cs=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -61,7 +61,7 @@ function home(){
     const {p,t}=stats(s.id),pc=t?p*100/t:0;
     h+='<div class="card"><div class="row"><div><strong>'+esc(s.name)+'</strong><div class="msg num">'+p+' of '+t+' classes \u00b7 target '+s.goal+'%</div></div><div class="pct num">'+(t?Math.round(pc):'\u2013')+(t?'%':'')+'</div></div>'
     +'<div class="bar"><div class="fill'+(t&&pc<s.goal?' low':'')+'" style="width:'+pc+'%"></div><div class="tick" style="left:'+s.goal+'%"></div></div>'
-    +'<div class="row"><div class="msg">'+advice(p,t,s.goal)+'</div><div><button class="ghost" data-edit="'+s.id+'">Edit</button></div></div></div>';
+    +'<div class="row"><div class="msg">'+(t&&pc<s.goal?'<b style="color:var(--bad)">Below minimum.</b> ':'')+advice(p,t,s.goal)+'</div><div><button class="ghost" data-edit="'+s.id+'">Edit</button></div></div></div>';
   });
   h+='<button style="width:100%" data-add>Add subject</button>'+(ip?'<button style="width:100%;margin-top:10px" data-inst>Install app</button>':'')+(S.past&&S.past.length?'<button class="line" style="width:100%;margin-top:10px" data-past>Past semesters &amp; calendar ('+S.past.length+')</button>':'')+'<button class="line" style="width:100%;margin-top:10px" data-alerts>Alerts &amp; reminders</button><button class="line" style="width:100%;margin-top:10px" data-data>Backup &amp; sync</button><button class="line" style="width:100%;margin-top:10px" data-fxopen>Theme: '+fxLabel()+'</button><p class="msg" style="text-align:center;margin-top:14px">Version '+VER+'</p><p class="msg" style="text-align:center">'+(gh.gid?'GitHub backup is on':'Tip: connect GitHub so your data is never lost')+'</p>';
   return h;
@@ -153,8 +153,8 @@ async function connect(tok){
 }
 function dataSheet(){
   const el=document.createElement('div');el.className='shade';
-  const ta='width:100%;font:13px monospace;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)';
-  el.innerHTML='<div class="sheet" style="max-height:90vh;overflow:auto"><strong>Backup &amp; sync</strong>'
+  const ta='width:100%;font:13px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:slashed-zero;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)';
+  el.innerHTML='<div class="sheet" style="max-height:90vh;max-height:90svh;overflow:auto"><strong>Backup &amp; sync</strong>'
   +'<p class="msg" id="sm">'+(gh.gid?(syncMsg||'Connected to GitHub'):'Not connected to GitHub')+'</p>'
   +'<label for="tk">GitHub token (gist permission only)</label><input id="tk" type="password" autocomplete="off" placeholder="ghp_\u2026">'
   +'<div class="row" style="margin-top:8px;gap:8px"><button data-conn style="flex:1">'+(gh.gid?'Reconnect':'Connect GitHub')+'</button>'+(gh.gid?'<button class="line" data-sync>Sync now</button><button class="line" data-disc>Disconnect</button>':'')+'</div>'
@@ -188,7 +188,7 @@ function picker(id,val){
 const pickVal=(el,id)=>{const v=el.querySelector('#'+id).value;return v==='__c'?el.querySelector('#'+id+'c').value.trim():v};
 function shade(html){
   const el=document.createElement('div');el.className='shade';
-  el.innerHTML='<div class="sheet" style="max-height:90vh;overflow:auto">'+html+'</div>';
+  el.innerHTML='<div class="sheet" style="max-height:90vh;max-height:90svh;overflow:auto">'+html+'</div>';
   document.body.appendChild(el);
   const sh=el.firstChild,prev=document.activeElement;
   if(sh&&sh.setAttribute){sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.tabIndex=-1;sh.focus()}
@@ -279,7 +279,7 @@ function pastSheet(){
   S.past.forEach((p,n)=>{
     let P=0,T=0,rows='';
     p.subjects.forEach(s=>{const c=cr(p.rec[s.id]||{}),d=den(c);P+=c.P;T+=d;rows+='<div class="row num msg" style="padding:4px 0"><span>'+esc(s.name)+'</span><span>'+c.P+'/'+d+' \u00b7 '+(d?Math.round(c.P*100/d)+'%':'\u2013')+'</span></div>'});
-    h+='<div class="card" style="margin-top:12px"><div class="row"><div><strong>'+esc(p.name)+'</strong><div class="msg">Ended '+new Date(p.end?p.end+'T00:00:00':p.ended).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'</div></div><div class="pct num" style="font-size:26px">'+(T?Math.round(P*100/T)+'%':'\u2013')+'</div></div>'+rows+exr(p)+'<div class="row" style="margin-top:8px"><button class="line" data-pview="'+n+'">Attendance &amp; calendar</button><button class="ghost" data-pdel="'+n+'">Delete</button></div></div>';
+    h+='<div class="card" style="margin-top:12px"><div class="row"><div><strong>'+esc(p.name)+'</strong><div class="msg">Ended '+new Date(p.end?p.end+'T00:00:00':p.ended).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'</div></div><div class="pct num" style="font-size:26px">'+(T?Math.round(P*100/T)+'%':'\u2013')+'</div></div>'+rows+exr(p)+'<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="line" data-pview="'+n+'">Attendance &amp; calendar</button><button class="ghost" data-pdel="'+n+'">Delete</button></div></div>';
   });
   h+='<div class="row" style="margin-top:12px"><button class="line" data-x style="flex:1">Close</button></div>';
   const el=shade(h);
@@ -317,7 +317,7 @@ function brk(){
     ord.forEach(i=>{
       const x=b.exams[i],n=x.d?diff(x.d):null;
       const when=n===null?'No date set':n>1?'In '+n+' days':n===1?'Tomorrow':n===0?'Today':Math.abs(n)+(n===-1?' day':' days')+' ago';
-      h+='<div class="card"'+(x.done?' style="opacity:.6"':'')+'><div class="row"><div><strong'+(x.done?' style="text-decoration:line-through"':'')+'>'+esc(x.name)+'</strong><div class="msg num">'+(x.done?'Done':when)+(x.t?' \u00b7 '+esc(x.t):'')+'</div></div><div class="pct num" style="font-size:26px">'+(x.done?'\u2713':n!==null&&n>=0?n+'d':'')+'</div></div>'
+      h+='<div class="card"'+(x.done?' style="opacity:.6"':'')+'><div class="row"><div><strong'+(x.done?' style="text-decoration:line-through"':'')+'>'+esc(x.name)+'</strong><div class="msg num">'+(x.done?'Done':(n!==null&&n>=0&&n<=1?'<b>'+when+'</b>':when))+(x.t?' \u00b7 '+esc(x.t):'')+'</div></div><div class="pct num" style="font-size:26px">'+(x.done?'\u2713':n!==null&&n>=0?n+'d':'')+'</div></div>'
        +'<div class="row" style="margin-top:10px;gap:8px"><input type="date" data-xd="'+i+'" value="'+(x.d||'')+'" aria-label="Exam date for '+esc(x.name)+'"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--tx);font-size:15px;white-space:nowrap"><input type="checkbox" style="width:auto" data-xk="'+i+'"'+(x.done?' checked':'')+'> Done</label></div></div>';
     });
     return h+'<button class="line" style="width:100%" data-skipex>Skip to holidays</button>'+lastBtn()+'<p class="msg" style="text-align:center">'+esc(b.next)+' starts after the holidays.</p>';
@@ -413,13 +413,14 @@ function fxNow(){
   if(t[0]==='f')return{s:seasonOf(d),f:ALLF.find(x=>x.k===k)};
   return{s:seasonOf(d),f:festOf(d)};
 }
+function Q(n){return Math.max(3,Math.round(n*((navigator.hardwareConcurrency||8)<=4?.6:1)))}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(rnd(0,a.length))];
-const fall=(c,n,cols,a,b)=>Array.from({length:n},()=>{const s=rnd(a,b).toFixed(1);return'<i class="'+c+'" style="left:'+rnd(0,100).toFixed(1)+'%;width:'+s+'px;height:'+s+'px;background:'+pick(cols)+';--dx:'+rnd(-50,50).toFixed(0)+'px;animation-duration:'+rnd(9,20).toFixed(1)+'s;animation-delay:-'+rnd(0,20).toFixed(1)+'s"></i>'}).join('');
-const em=(a,n)=>Array.from({length:n},()=>'<i class="em" style="left:'+rnd(0,100).toFixed(1)+'%;font-size:'+rnd(16,26).toFixed(0)+'px;--dx:'+rnd(-40,40).toFixed(0)+'px;animation-duration:'+rnd(10,18).toFixed(1)+'s;animation-delay:-'+rnd(0,18).toFixed(1)+'s">'+pick(a)+'</i>').join('');
-const sparks=n=>Array.from({length:n},()=>'<i class="sp" style="left:'+rnd(0,100).toFixed(1)+'%;--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(6,13).toFixed(1)+'s;animation-delay:-'+rnd(0,13).toFixed(1)+'s"></i>').join('');
-const stars=n=>Array.from({length:n},()=>'<i class="st" style="left:'+rnd(2,98).toFixed(1)+'%;top:'+rnd(4,70).toFixed(1)+'%;animation-delay:-'+rnd(0,3).toFixed(1)+'s"></i>').join('');
-const blobs=n=>Array.from({length:n},()=>'<i class="blob" style="left:'+rnd(0,92).toFixed(0)+'%;background:'+pick(['#ff2d95','#ffd400','#00c2ff','#3ddc84','#ff7a00','#9b5cff'])+';--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(7,14).toFixed(1)+'s;animation-delay:-'+rnd(0,14).toFixed(1)+'s"></i>').join('');
+const fall=(c,n,cols,a,b)=>Array.from({length:Q(n)},()=>{const s=rnd(a,b).toFixed(1);return'<i class="'+c+'" style="left:'+rnd(0,100).toFixed(1)+'%;width:'+s+'px;height:'+s+'px;background:'+pick(cols)+';--dx:'+rnd(-50,50).toFixed(0)+'px;animation-duration:'+rnd(9,20).toFixed(1)+'s;animation-delay:-'+rnd(0,20).toFixed(1)+'s"></i>'}).join('');
+const em=(a,n)=>Array.from({length:Q(n)},()=>'<i class="em" style="left:'+rnd(0,100).toFixed(1)+'%;font-size:'+rnd(16,26).toFixed(0)+'px;--dx:'+rnd(-40,40).toFixed(0)+'px;animation-duration:'+rnd(10,18).toFixed(1)+'s;animation-delay:-'+rnd(0,18).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const sparks=n=>Array.from({length:Q(n)},()=>'<i class="sp" style="left:'+rnd(0,100).toFixed(1)+'%;--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(6,13).toFixed(1)+'s;animation-delay:-'+rnd(0,13).toFixed(1)+'s"></i>').join('');
+const stars=n=>Array.from({length:Q(n)},()=>'<i class="st" style="left:'+rnd(2,98).toFixed(1)+'%;top:'+rnd(4,70).toFixed(1)+'%;animation-delay:-'+rnd(0,3).toFixed(1)+'s"></i>').join('');
+const blobs=n=>Array.from({length:Q(n)},()=>'<i class="blob" style="left:'+rnd(0,92).toFixed(0)+'%;background:'+pick(['#ff2d95','#ffd400','#00c2ff','#3ddc84','#ff7a00','#9b5cff'])+';--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(7,14).toFixed(1)+'s;animation-delay:-'+rnd(0,14).toFixed(1)+'s"></i>').join('');
 const lights=c=>'<div class="lights">'+Array.from({length:14},(_,i)=>'<b style="--c:'+c[i%c.length]+';animation-delay:-'+(i*.35).toFixed(2)+'s"></b>').join('')+'</div>';
 const moon='<svg class="moon" width="46" height="46" viewBox="0 0 44 44" aria-hidden="true"><defs><mask id="mm"><rect width="44" height="44" fill="#fff"/><circle cx="29" cy="17" r="14" fill="#000"/></mask></defs><circle cx="22" cy="22" r="16" fill="#e8c35a" mask="url(#mm)"/></svg>';
 const tree='<svg class="tree" width="60" height="82" viewBox="0 0 64 84" aria-hidden="true"><polygon points="32,6 52,34 12,34" fill="#2e7d32"/><polygon points="32,20 58,52 6,52" fill="#2e7d32"/><polygon points="32,36 62,72 2,72" fill="#2e7d32"/><rect x="28" y="72" width="8" height="10" fill="#6d4c41"/><polygon points="32,0 34,5 39,5 35,8 37,13 32,10 27,13 29,8 25,5 30,5" fill="#fdd835"/>'+[[26,30,'#e53935'],[38,46,'#fdd835'],[22,52,'#1e88e5'],[44,62,'#e53935'],[30,64,'#fdd835'],[14,68,'#fdd835']].map((o,i)=>'<circle class="tw" cx="'+o[0]+'" cy="'+o[1]+'" r="2.6" fill="'+o[2]+'" style="animation-delay:-'+(i*.4)+'s"/>').join('')+'</svg>';
@@ -437,9 +438,9 @@ const SEAS={
 const CONF=['#e53935','#fdd835','#43a047','#1e88e5','#ec407a','#ff9800'];
 const PINK=['#f7b6c8','#fbd3df','#ffffff'];
 const R=(a,pos,cls)=>'<div class="erow '+pos+(cls?' '+cls:'')+'">'+a.map((x,i)=>'<span style="animation-delay:-'+(i*.5).toFixed(1)+'s">'+x+'</span>').join('')+'</div>';
-const up=(a,n)=>Array.from({length:n},()=>'<i class="em up" style="left:'+rnd(0,100).toFixed(1)+'%;font-size:'+rnd(16,26).toFixed(0)+'px;--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(8,15).toFixed(1)+'s;animation-delay:-'+rnd(0,15).toFixed(1)+'s">'+pick(a)+'</i>').join('');
-const drift=(a,n)=>Array.from({length:n},()=>'<i class="dr" style="top:'+rnd(6,38).toFixed(0)+'%;--dy:'+rnd(-40,40).toFixed(0)+'px;font-size:'+rnd(22,32).toFixed(0)+'px;animation-duration:'+rnd(14,26).toFixed(1)+'s;animation-delay:-'+rnd(0,26).toFixed(1)+'s">'+pick(a)+'</i>').join('');
-const pop=(a,n)=>Array.from({length:n},()=>'<i class="pop" style="left:'+rnd(6,90).toFixed(0)+'%;top:'+rnd(6,40).toFixed(0)+'%;font-size:'+rnd(26,40).toFixed(0)+'px;animation-delay:-'+rnd(0,2.6).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const up=(a,n)=>Array.from({length:Q(n)},()=>'<i class="em up" style="left:'+rnd(0,100).toFixed(1)+'%;font-size:'+rnd(16,26).toFixed(0)+'px;--dx:'+rnd(-30,30).toFixed(0)+'px;animation-duration:'+rnd(8,15).toFixed(1)+'s;animation-delay:-'+rnd(0,15).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const drift=(a,n)=>Array.from({length:Q(n)},()=>'<i class="dr" style="top:'+rnd(6,38).toFixed(0)+'%;--dy:'+rnd(-40,40).toFixed(0)+'px;font-size:'+rnd(22,32).toFixed(0)+'px;animation-duration:'+rnd(14,26).toFixed(1)+'s;animation-delay:-'+rnd(0,26).toFixed(1)+'s">'+pick(a)+'</i>').join('');
+const pop=(a,n)=>Array.from({length:Q(n)},()=>'<i class="pop" style="left:'+rnd(6,90).toFixed(0)+'%;top:'+rnd(6,40).toFixed(0)+'%;font-size:'+rnd(26,40).toFixed(0)+'px;animation-delay:-'+rnd(0,2.6).toFixed(1)+'s">'+pick(a)+'</i>').join('');
 const FLAGS=['🇮🇳','🇮🇳','🇮🇳','🇮🇳','🇮🇳','🇮🇳'];
 const crescent=()=>moon+stars(14);
 const STY={
@@ -449,7 +450,7 @@ const STY={
   independence:()=>'<div class="bar3"></div>'+R(FLAGS,'t','k')+drift(['🪁'],3),
   valentine:()=>up(['❤️','💖','💗'],12),
   shivratri:()=>moon+stars(12)+R(['🔔','🔱','🔔'],'t','w l'),
-  holi:()=>blobs(10),
+  holi:()=>'<div class="grp b">'+blobs(10)+'</div>',
   easter:()=>R(['🌷','🥚','🐣','🥚','🌷','🐇'],'b'),
   baisakhi:()=>R(['🌾','🌾','🌾','🌾','🌾','🌾','🌾'],'b'),
   rakhi:()=>R(['🎀','🌸','🎀','🌸','🎀'],'t','w')+fall('pt',9,PINK,8,13),
@@ -467,7 +468,7 @@ const STY={
   milad:()=>crescent()+lights(['#2e7d32','#66bb6a','#ffffff'])
 };
 function applyFx(){
-  const x=fxNow(),html=(x.s?SEAS[x.s]():'')+(x.f?(STY[x.f.k]||(()=>''))():'');
+  const x=fxNow(),html=(x.s?'<div class="grp s">'+SEAS[x.s]()+'</div>':'')+(x.f?(STY[x.f.k]||(()=>''))():'');
   document.body.dataset.fx=x.f?x.f.k:'';
   document.body.dataset.top=/class="(lights|bar3|erow t)/.test(html)?'1':'';
   document.getElementById('fx').innerHTML=html;
@@ -476,7 +477,7 @@ const cap=s=>s[0].toUpperCase()+s.slice(1);
 const fxLabel=()=>{if(fxPref==='auto')return'Auto';if(fxPref==='off')return'Off';const k=fxPref.slice(2);return fxPref[0]==='s'?cap(k):(ALLF.find(x=>x.k===k)||{l:k}).l};
 const dl=()=>{const g=(fxNow().f||{}).n||'';return'<div class="msg num" style="margin-bottom:2px">'+esc(new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+(g?' \u00b7 '+esc(g):'')+'</div>'};
 function fxSheet(){
-  const chip=(v,t)=>'<button class="chip'+(fxPref===v?' on':'')+'" data-f="'+v+'">'+esc(t)+'</button>';
+  const chip=(v,t)=>'<button class="chip'+(fxPref===v?' on':'')+'" style="white-space:normal;font-size:15px;padding:10px 8px;line-height:1.2" data-f="'+v+'">'+esc(t)+'</button>';
   const grid=h=>'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+h+'</div>';
   const el=shade('<strong>Theme</strong><p class="msg">Auto shows the season all month, and adds a festival for about a week around it. Tap any to preview.</p>'
     +grid(chip('auto','Auto (by date)')+chip('off','Off'))
@@ -592,7 +593,7 @@ function alertsSheet(){
     else if(t.hasAttribute('data-ics'))dlIcs(el.querySelector('#rt').value);
   };
 }
-const lastBtn=()=>S.past&&S.past[0]&&S.brk&&S.brk.arch?'<button class="line" style="width:100%;margin-top:10px" data-plast>Last semester: attendance &amp; calendar</button>':'';
+const lastBtn=()=>S.past&&S.past[0]&&S.brk&&S.brk.arch?'<button class="line" style="width:100%;margin-top:10px" data-plast>Last semester &amp; calendar</button>':'';
 function pastView(n){
   const p=S.past&&S.past[n];
   if(!p||!p.subjects.length)return;
